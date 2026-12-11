@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual pleccative calculator</title>
+<meta name="claude:search" content="A visual calculator for pleccative numbers, a three-axis number system on a hexagonal grid that turns out to be the Eisenstein integers. It looks like a chunky purple handheld calculator with a glowing VFD display and a honeycomb keypad, beside a hex plane that draws every sum as vectors and every product as a rotation. A switch flips between pleccative notation and standard Eisenstein notation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24184f;--body:#170f33;--edge:#3a2a78;--ink:#f1ecff;--dim:#a99bd8;--vfd:#7dffd0;--vfdbg:#04100d;--p:#c48cff;--l:#f6c54a;--w:#f2776b;--a:#6fd6ff;--b:#9dffb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--l)}
+:focus-visible{outline:3px solid var(--vfd);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:22px 16px 10px}
+h1{margin:0;font-size:clamp(32px,5.5vw,50px);line-height:1.05;font-weight:700}
+h1 .p{color:var(--p)}h1 .l{color:var(--l)}h1 .w{color:var(--w)}
+header p{margin:8px 0 0;color:var(--dim);max-width:70ch}
+</style>
+<header>
+  <h1>Visual <span class="p">+</span><span class="l">|</span><span class="w">ω</span> pleccative calculator</h1>
+  <p>Three number lines, 120° apart, on a hex grid. Type an expression, press =, and watch the hex plane draw it. Flip the switch to see the same numbers as Eisenstein integers.</p>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:6px 16px 28px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.calc{--k:clamp(50px,14.5vw,70px);background:var(--body);border-radius:28px 28px 40px 40px;padding:18px 16px 26px;box-shadow:inset 0 2px 0 #4a3796,inset 0 -6px 0 #0d0822,0 18px 40px #0007;justify-self:center;width:100%;max-width:440px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.brand{font-weight:700;letter-spacing:.02em;color:var(--dim);font-size:15px}
+.brand b{color:var(--vfd)}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);background:none;border:0;padding:4px 0;min-height:44px}
+.sw .t{width:46px;height:24px;border-radius:12px;background:#0b0720;box-shadow:inset 0 2px 4px #000;position:relative}
+.sw .t::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:left .25s,background .25s}
+.sw[aria-pressed=true] .t::after{left:25px;background:var(--vfd)}
+.sw .on{color:var(--ink)}
+.small{background:#0b0720;border:0;border-radius:10px;padding:0 12px;min-height:36px;font-size:13px;color:var(--dim)}
+</style>
+<main>
+<section class="calc" aria-label="Calculator">
+  <div class="top">
+    <div class="brand">HX-3 <b>pleccative</b></div>
+    <button class="sw" id="mode" aria-pressed="false" aria-label="Eisenstein mode"><span id="mlP" class="on">Plec</span><span class="t"></span><span id="mlE">Eisen</span></button>
+  </div>
+  <div class="top">
+    <button class="sw" id="vform" aria-pressed="false"><span class="t"></span><span>Video form</span></button>
+    <button class="small" id="undo">Undo</button>
+  </div>
+
+<style>
+.vfd{background:var(--vfdbg);border-radius:14px;padding:10px 14px 12px;font-family:"Share Tech Mono",ui-monospace,monospace;color:var(--vfd);text-shadow:0 0 6px #7dffd088;box-shadow:inset 0 0 0 2px #0f2a23,inset 0 4px 14px #000}
+.hist{height:96px;overflow-y:auto;font-size:15px;color:#7dffd0a0;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;scrollbar-width:thin}
+.hist button{all:unset;cursor:pointer;display:block;overflow-wrap:anywhere;padding:1px 0}
+.hist button:hover,.hist button:focus-visible{color:var(--vfd)}
+.hist .r{color:var(--vfd)}
+.expr{min-height:30px;font-size:21px;overflow-wrap:anywhere;border-top:1px dashed #1d4a3e;padding-top:6px;margin-top:4px}
+.expr::after{content:"▏";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.res{font-size:30px;text-align:right;min-height:42px;overflow-wrap:anywhere;line-height:1.3}
+.res.pre{opacity:.45}.res.err{color:var(--w);text-shadow:none;font-size:20px}
+.sub{font-size:13px;text-align:right;color:#7dffd0a0;min-height:1.4em;overflow-wrap:anywhere}
+.x-l{color:var(--l);text-shadow:0 0 6px #f6c54a88}.x-w{color:var(--w);text-shadow:0 0 6px #f2776b88}.x-p{color:var(--p);text-shadow:0 0 6px #c48cff88}.x-o{color:#d7fff0}
+</style>
+  <div class="vfd" aria-live="polite">
+    <div class="hist" id="hist"></div>
+    <div class="expr" id="expr"></div>
+    <div class="res" id="res">0</div>
+    <div class="sub" id="sub"></div>
+  </div>
+
+<style>
+.pad{margin-top:18px;display:flex;flex-direction:column;align-items:center}
+.prow{display:flex;gap:5px}
+.prow+.prow{margin-top:calc(var(--k) * -.25 + 5px)}
+.prow.off{transform:translateX(calc(var(--k) / 2 + 2.5px))}
+.pad{padding-right:calc(var(--k) / 2)}
+.key{width:var(--k);height:calc(var(--k) * 1.1547);border:0;padding:0;background:#3b2c7a;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-size:clamp(17px,4.6vw,22px);font-weight:600;color:var(--ink);transition:transform .08s,filter .15s;display:grid;place-items:center}
+.key:hover{filter:brightness(1.18)}
+.key:active,.key.hit{transform:scale(.92);filter:brightness(1.35)}
+.key:focus-visible{outline:none;filter:brightness(1.4)}
+.key.n{background:#4a3b8f}
+.key.fn{background:#2d2163;color:var(--dim);font-size:clamp(14px,3.8vw,17px)}
+.key.p{background:var(--p);color:#1b0f3d}.key.l{background:var(--l);color:#2b1d05}.key.w{background:var(--w);color:#2e0b08}
+.key.eq{background:var(--vfd);color:#04221a}
+.key.ac{background:#8d3550}
+</style>
+  <div class="pad" id="pad"></div>
+</section>
+
+<style>
+.plane{background:#120b2a;border-radius:24px;padding:12px;position:relative}
+.plane h2{margin:0 6px 4px;font-size:20px;font-weight:600}
+.plane .cap{margin:0 6px 6px;color:var(--dim);font-size:14px;min-height:1.5em}
+#svg{width:100%;height:auto;aspect-ratio:1/1;max-height:82vh;display:block;touch-action:manipulation}
+#svg .hx{cursor:pointer}
+#svg .hx:hover polygon{opacity:.95}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--dim);padding:6px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="plane" aria-label="Hex plane">
+  <h2>The hex plane</h2>
+  <p class="cap" id="cap">Tap a hex to type that number.</p>
+  <svg id="svg" viewBox="-6 -6 12 12" role="img" aria-label="Hex grid drawing of the last calculation"></svg>
+  <div class="leg"><span><i style="background:var(--a)"></i>left operand</span><span><i style="background:var(--b)"></i>right operand</span><span><i style="background:#fff"></i>result</span><span><i style="background:var(--l)"></i>rotation</span></div>
+</section>
+</main>
+
+<style>
+.about{max-width:1240px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.about div{background:#1c1340;border-radius:18px;padding:16px 18px}
+.about h3{margin:0 0 6px;font-size:18px;font-weight:600}
+.about p,.about li{color:#d6cdf5;margin:0 0 8px;font-size:15.5px}
+.about ul{margin:0;padding-left:18px}
+.about code{font-family:"Share Tech Mono",monospace;color:var(--vfd)}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--dim);font-size:14px}
+</style>
+<section class="about">
+  <div>
+    <h3>The rules</h3>
+    <ul>
+      <li>Three axes: positive <code>+</code>, pleccative <code>|</code>, omegative <code>ω</code>, each 120° from the others.</li>
+      <li>Adding is adding vectors, so <code>+1 + |1 + ω1 = 0</code>.</li>
+      <li>Negatives point backwards along an axis: <code>−|1</code> sits where <code>+1ω1</code> does.</li>
+      <li>Multiplying: <code>|×| = ω</code>, <code>ω×ω = |</code>, <code>|×ω = +1</code>.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Typing</h3>
+    <ul>
+      <li>A number is a run of terms: <code>+3|2</code>, <code>ω1−|2</code>, <code>2ω</code>. Juxtaposed terms add.</li>
+      <li>Like <code>3+2i</code>, a compound number needs brackets to be multiplied as one: <code>|1×(+3|2)</code>.</li>
+      <li>Keyboard: digits, <code>+ - * / ^ ( )</code>, <code>l</code> or <code>p</code> for |, <code>w</code> for ω, <code>%</code> for mod, Enter, Backspace, Esc, Ctrl+Z.</li>
+      <li>÷ gives an exact answer with fractions. <code>mod</code> gives the remainder of whole-number division.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Why the Eisenstein switch</h3>
+    <p>The omegative unit is ω = e<sup>2πi/3</sup>, a cube root of 1, and the pleccative unit is ω². So pleccative numbers are exactly the Eisenstein integers a + bω. The switch rotates the plane so 1 points right and rewrites every number in that notation.</p>
+  </div>
+</section>
+<footer>Inspired by <a href="https://www.youtube.com/shorts/RP6hlKQOuzw">this YouTube Short</a> on pleccative numbers. Source on <a href="https://github.com/Duh-Inc/visual_pleccative_calculator">GitHub</a>.</footer>
+
+<script>
+{
+// ---------- exact rationals (BigInt) ----------
+const ab=x=>x<0n?-x:x;
+const gcd=(a,b)=>{a=ab(a);b=ab(b);while(b){[a,b]=[b,a%b]}return a};
+const Q=(n,d=1n)=>{if(d===0n)throw'Division by zero';if(d<0n){n=-n;d=-d}const g=gcd(n,d)||1n;return{n:n/g,d:d/g}};
+const Z=Q(0n),ONE=Q(1n);
+const qa=(x,y)=>Q(x.n*y.d+y.n*x.d,x.d*y.d), qs=(x,y)=>Q(x.n*y.d-y.n*x.d,x.d*y.d);
+const qm=(x,y)=>Q(x.n*y.n,x.d*y.d), qd=(x,y)=>{if(y.n===0n)throw'Division by zero';return Q(x.n*y.d,x.d*y.n)};
+const qc=(x,y)=>{const v=x.n*y.d-y.n*x.d;return v>0n?1:v<0n?-1:0};
+const qneg=x=>Q(-x.n,x.d), qf=x=>Number(x.n)/Number(x.d);
+const qfloor=x=>{const r=((x.n%x.d)+x.d)%x.d;return Q((x.n-r)/x.d)};
+const qstr=x=>x.d===1n?ab(x.n).toString():ab(x.n)+'/'+x.d;
+
+// ---------- numbers: [a,b] = a + b·|   with | = ω², ω = −1 − | ----------
+const AX=['+','|','ω'];
+const AXV={'|':[Z,ONE],'ω':[Q(-1n),Q(-1n)]};
+const add=(x,y)=>[qa(x[0],y[0]),qa(x[1],y[1])], sub=(x,y)=>[qs(x[0],y[0]),qs(x[1],y[1])];
+const neg=x=>[qneg(x[0]),qneg(x[1])];
+const mul=(x,y)=>{const bd=qm(x[1],y[1]);return[qs(qm(x[0],y[0]),bd),qs(qa(qm(x[0],y[1]),qm(x[1],y[0])),bd)]};
+const conj=y=>[qs(y[0],y[1]),qneg(y[1])];
+const nrm=y=>qa(qs(qm(y[0],y[0]),qm(y[0],y[1])),qm(y[1],y[1]));
+const div=(x,y)=>{const N=nrm(y);if(N.n===0n)throw'Division by zero';const m=mul(x,conj(y));return[qd(m[0],N),qd(m[1],N)]};
+const isInt=x=>x[0].d===1n&&x[1].d===1n, isZ=x=>x[0].n===0n&&x[1].n===0n;
+const same=(x,y)=>qc(x[0],y[0])===0&&qc(x[1],y[1])===0;
+const scal=(k,v)=>[qm(k,v[0]),qm(k,v[1])];
+function pow(b,e){
+  if(e[1].n!==0n||e[0].d!==1n)throw'Exponent must be a whole number';
+  let k=e[0].n;if(ab(k)>256n)throw'Exponent too large';
+  if(k<0n)return div([ONE,Z],pow(b,[Q(-k),Z]));
+  let r=[ONE,Z];for(let i=0n;i<k;i++)r=mul(r,b);return r;
+}
+function mod(x,y){
+  if(!isInt(x)||!isInt(y))throw'mod needs whole numbers';
+  const q=div(x,y);let best=null;
+  for(const a of[qfloor(q[0]),qa(qfloor(q[0]),ONE)])for(const b of[qfloor(q[1]),qa(qfloor(q[1]),ONE)]){
+    const r=sub(x,mul([a,b],y)),n=nrm(r);if(!best||qc(n,best.n)<0)best={r,n};}
+  return best.r;
+}
+
+// ---------- formatting ----------
+function triple(x,video){const t=[x[0],x[1],Z];const s=[...t].sort(qc);const k=video?s[0]:s[1];return t.map(v=>qs(v,k))}
+function fmtPlec(x,video){
+  const t=triple(x,video);
+  const terms=AX.map((k,i)=>[k,t[i]]).filter(p=>p[1].n!==0n);
+  if(!terms.length)return'0';
+  terms.sort((p,q)=>qc(q[1],p[1])||(AX.indexOf(p[0])-AX.indexOf(q[0])));
+  return terms.map(([k,c])=>{const s=c.n<0n?'−':'';return k==='+'?(c.n<0n?'−':'+')+qstr(c):s+k+qstr(c)}).join(video?'':' ');
+}
+const eisParts=x=>[qs(x[0],x[1]),qneg(x[1])]; // re + w·ω
+function fmtEis(x){
+  const[re,w]=eisParts(x);let s='';
+  if(re.n!==0n)s=(re.n<0n?'−':'')+qstr(re);
+  if(w.n!==0n){const c=qstr(w),cs=c==='1'?'':(w.d!==1n?'('+c+')':c);
+    s+=(s?(w.n<0n?' − ':' + '):(w.n<0n?'−':''))+cs+'ω';}
+  return s||'0';
+}
+const fmt=x=>eis?fmtEis(x):fmtPlec(x,video);
+// internal source text for an integer value (mode independent characters)
+function srcOf(x){
+  if(eis){const[re,w]=eisParts(x);let s='';if(re.n!==0n)s=(re.n<0n?'−':'')+qstr(re);
+    if(w.n!==0n)s+=(w.n<0n?'−':(s?'+':''))+(qstr(w)==='1'?'':qstr(w))+'ω';return s||'0'}
+  return fmtPlec(x,video).replace(/ /g,'');
+}
+const cplx=x=>{const re=qf(x[0])-qf(x[1])/2,im=-qf(x[1])*Math.sqrt(3)/2;const f=v=>{v=Math.abs(v)<1e-12?0:v;return(+v.toFixed(4)).toString()};
+  return f(re)+(im<0?' − ':' + ')+f(Math.abs(im))+'i'};
+
+// ---------- tokenizer + parser ----------
+function lex(s){
+  const t=[];
+  for(let i=0;i<s.length;){
+    const c=s[i];
+    if(c===' '){i++;continue}
+    if(/\d/.test(c)){let j=i;while(j<s.length&&/\d/.test(s[j]))j++;t.push({t:'num',v:BigInt(s.slice(i,j))});i=j;continue}
+    if(c==='|'||c==='ω'){t.push({t:'ax',v:c});i++;continue}
+    if('+−×÷%^()ca'.includes(c)){t.push({t:c});i++;continue}
+    throw'Unknown symbol '+c;
+  }
+  return t;
+}
+function parse(s){
+  const T=lex(s);let i=0;
+  const pk=(o=0)=>T[i+o], is=(ty,o=0)=>T[i+o]&&T[i+o].t===ty;
+  function expr(){
+    let l=term();
+    for(;;){
+      if(is('+')||is('−')){const op=T[i++].t;l={k:'bin',op,l,r:term()}}
+      else if(is('ax')){l={k:'bin',op:'+',l,r:term(),imp:true}}
+      else return l;
+    }
+  }
+  function term(){
+    let l=unary();
+    for(;;){
+      if(is('×')||is('÷')||is('%')){const op=T[i++].t;l={k:'bin',op,l,r:unary()}}
+      else if(is('(')||is('c')||is('a')){l={k:'bin',op:'×',l,r:unary()}}
+      else return l;
+    }
+  }
+  function unary(){
+    if(is('−')){i++;return{k:'neg',x:unary()}}
+    if(is('+')){i++;return unary()}
+    return power();
+  }
+  function power(){const b=atom();if(is('^')){i++;return{k:'pow',b,e:unary()}}return b}
+  function atom(){
+    const t=pk();
+    if(!t)throw'Incomplete';
+    if(t.t==='num'){i++;const n=[Q(t.v),Z];
+      if(is('ax')&&!is('num',1)){const a=T[i++].v;return{k:'lit',v:scal(Q(t.v),AXV[a])}}
+      return{k:'lit',v:n}}
+    if(t.t==='ax'){i++;if(is('num')){const n=T[i++].v;return{k:'lit',v:scal(Q(n),AXV[t.v])}}return{k:'lit',v:AXV[t.v]}}
+    if(t.t==='('){i++;const e=expr();if(is(')'))i++;return e}
+    if(t.t==='c'){i++;if(!is('('))throw'conj needs brackets';i++;const e=expr();if(is(')'))i++;return{k:'conj',x:e}}
+    if(t.t==='a'){i++;if(!ans)throw'No answer yet';return{k:'lit',v:ans,ans:true}}
+    throw'Unexpected '+(t.t==='%'?'mod':t.t);
+  }
+  if(!T.length)throw'empty';
+  const e=expr();if(i<T.length)throw'Unexpected '+(T[i].t==='%'?'mod':T[i].t);
+  return e;
+}
+function ev(n){
+  switch(n.k){
+    case'lit':return n.val=n.v;
+    case'neg':return n.val=neg(ev(n.x));
+    case'conj':return n.val=conj(ev(n.x));
+    case'pow':{const b=ev(n.b),e=ev(n.e);return n.val=pow(b,e)}
+    case'bin':{const l=ev(n.l),r=ev(n.r);
+      return n.val=n.op==='+'?add(l,r):n.op==='−'?sub(l,r):n.op==='×'?mul(l,r):n.op==='÷'?div(l,r):mod(l,r)}
+  }
+}
+const litish=n=>n.k==='lit'||(n.k==='neg'&&litish(n.x))||(n.k==='bin'&&n.imp&&litish(n.l)&&litish(n.r));
+
+// ---------- state ----------
+const $=id=>document.getElementById(id);
+let eis=false,video=false,src='',ans=null,fresh=false,hist=[],undoStack=[],lastVis=null;
+
+// ---------- display ----------
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function showSrc(s){
+  let out='',prev='';            // prev: 'v' value ended, 'o' operator/start
+  const valEnd=()=>prev==='v';
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==='|'||c==='ω'){
+      const cls=c==='|'?'x-l':'x-w', sym=eis?(c==='|'?'ω²':'ω'):c;
+      if(eis){let j=i+1;while(j<s.length&&/\d/.test(s[j]))j++;
+        if(j>i+1){const n=s.slice(i+1,j);out+=(valEnd()?' + ':'')+(n==='1'?'':esc(n))+`<span class="${cls}">${sym}</span>`;i=j-1;prev='v';continue}}
+      out+=`<span class="${cls}">${sym}</span>`;prev='v';continue}
+    if(/\d/.test(c)){
+      out+=esc(c);prev='v';continue}
+    if(c==='+'){out+=eis?(valEnd()?' + ':''):'<span class="x-p">+</span>';prev='o';continue}
+    if(c==='−'){out+=eis&&valEnd()?' − ':'−';prev='o';continue}
+    if(c==='%')out+='<span class="x-o"> mod </span>';
+    else if(c==='c')out+='<span class="x-o">conj</span>';
+    else if(c==='a'){out+='<span class="x-o">ans</span>';prev='v';continue}
+    else if('×÷^'.includes(c))out+=`<span class="x-o"> ${c} </span>`;
+    else if(c===')'){out+=')';prev='v';continue}
+    else out+=esc(c);
+    prev='o';
+  }
+  return out;
+}
+function colorRes(s){return esc(s).replace(/\|/g,'<span class="x-l">|</span>').replace(/ω²/g,'<span class="x-l">ω²</span>').replace(/ω(?!²|<)/g,'<span class="x-w">ω</span>')}
+function renderHist(){
+  $('hist').innerHTML=hist.map((h,i)=>`<button data-i="${i}">${showSrc(h.src)} = <span class="r">${colorRes(fmt(h.val))}</span></button>`).join('');
+  $('hist').scrollTop=1e9;
+}
+function info(v){
+  const other=eis?'plec '+fmtPlec(v,false):'eis '+fmtEis(v);
+  return `${other}  ·  ${cplx(v)}  ·  norm ${qstr(nrm(v))}${isInt(v)?'':'  (not on the grid)'}`;
+}
+function refresh(){
+  $('expr').innerHTML=showSrc(src);
+  const r=$('res');r.className='res';
+  if(fresh&&ans){r.innerHTML=colorRes(fmt(ans));$('sub').textContent=info(ans);draw(lastVis);return}
+  if(!src){r.textContent=ans?'':'0';$('sub').textContent='';draw(null);return}
+  try{const t=parse(src);const v=ev(t);r.classList.add('pre');r.innerHTML=colorRes(fmt(v));$('sub').textContent=info(v);draw(visOf(t))}
+  catch(e){r.textContent='';$('sub').textContent='';}
+}
+
+// ---------- input ----------
+const single=/^[+−]?(\d+|[|ω]\d*|\d+[|ω])$/;
+function push(){undoStack.push({src,fresh,ans,hl:hist.length});if(undoStack.length>200)undoStack.shift()}
+function insert(s){
+  push();
+  const valueStart=/^[\d|ω(ca]/.test(s);
+  if(fresh){
+    if(valueStart)src='';
+    else if('×÷%^'.includes(s[0])&&!single.test(src)&&src!=='a')src='('+src+')';
+    fresh=false;
+  }
+  src+=s;refresh();
+}
+function back(){push();if(fresh){fresh=false}src=src.slice(0,-1);refresh()}
+function clearAll(){push();src='';fresh=false;refresh()}
+function equals(){
+  if(!src)return;
+  let t,v;
+  try{t=parse(src);v=ev(t)}catch(e){const r=$('res');r.className='res err';r.textContent=e==='Incomplete'||e==='empty'?'Incomplete expression':e;$('sub').textContent='';return}
+  push();
+  hist.push({src,val:v});ans=v;lastVis=visOf(t);
+  src=isInt(v)?srcOf(v):'a';fresh=true;renderHist();refresh();
+}
+function undo(){const u=undoStack.pop();if(!u)return;src=u.src;fresh=u.fresh;ans=u.ans;hist.length=u.hl;renderHist();
+  if(fresh&&hist.length){const h=hist[hist.length-1];try{lastVis=visOf(parse(h.src),true)}catch(e){}}refresh()}
+
+// ---------- keypad ----------
+const KEYS=[
+  [['AC','ac',clearAll],['(','fn','('],[')','fn',')'],['⌫','fn',back],['conj','fn','c(']],
+  [['7','n'],['8','n'],['9','n'],['÷','op','÷'],['mod','fn','%']],
+  [['4','n'],['5','n'],['6','n'],['×','op','×'],['xⁿ','fn','^']],
+  [['1','n'],['2','n'],['3','n'],['−','op','−'],['ω','w','ω']],
+  [['0','n'],['ans','fn','a'],['|','l','|'],['+','p','+'],['=','eq',equals]],
+];
+const keyEls={};
+$('pad').innerHTML=KEYS.map((row,ri)=>`<div class="prow${ri%2?' off':''}">`+row.map(([lab,cls],ci)=>`<button class="key ${cls}" data-r="${ri}" data-c="${ci}" aria-label="${lab==='|'?'pleccative':lab==='ω'?'omegative':lab}">${lab}</button>`).join('')+'</div>').join('');
+document.querySelectorAll('.key').forEach(b=>{
+  const k=KEYS[b.dataset.r][b.dataset.c];keyEls[k[0]]=b;
+  b.addEventListener('click',()=>{const a=k[2]??k[0];typeof a==='function'?a():insert(a)});
+});
+function flash(lab){const b=keyEls[lab];if(!b)return;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110)}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='A')return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const m={'*':'×','x':'×','/':'÷','-':'−','+':'+','^':'^','(':'(',')':')','%':'%','l':'|','p':'|','|':'|','w':'ω','o':'ω'};
+  const lab={'×':'×','÷':'÷','−':'−','+':'+','^':'xⁿ','(':'(',')':')','%':'mod','|':'|','ω':'ω'};
+  if(/^\d$/.test(e.key)){insert(e.key);flash(e.key)}
+  else if(m[e.key]){e.preventDefault();insert(m[e.key]);flash(lab[m[e.key]])}
+  else if(e.key==='Enter'||e.key==='='){e.preventDefault();equals();flash('=')}
+  else if(e.key==='Backspace'){e.preventDefault();back();flash('⌫')}
+  else if(e.key==='Escape'){clearAll();flash('AC')}
+});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;push();src=hist[+b.dataset.i].src;fresh=false;refresh()});
+$('undo').addEventListener('click',undo);
+$('vform').addEventListener('click',()=>{video=!video;$('vform').setAttribute('aria-pressed',video);if(fresh&&ans&&isInt(ans))src=srcOf(ans);renderHist();refresh()});
+$('mode').addEventListener('click',()=>{eis=!eis;$('mode').setAttribute('aria-pressed',eis);$('mlP').classList.toggle('on',!eis);$('mlE').classList.toggle('on',eis);
+  $('vform').style.visibility=eis?'hidden':'';
+  keyEls['|'].textContent=eis?'ω²':'|';keyEls['+'].className='key '+(eis?'op':'p');
+  if(fresh&&ans&&isInt(ans))src=srcOf(ans);renderHist();refresh();spin(eis?-30:0)});
+
+// ---------- hex plane ----------
+const svg=$('svg'),NS='http://www.w3.org/2000/svg';
+let rot=0,anim=null;
+const COL={'+':'#c48cff','|':'#f6c54a','ω':'#f2776b'};
+const dir=deg=>[Math.cos(deg*Math.PI/180),-Math.sin(deg*Math.PI/180)];
+const pos=x=>{const a=dir(30+rot),b=dir(270+rot),p=qf(x[0]),q=qf(x[1]);return[p*a[0]+q*b[0],p*a[1]+q*b[1]]};
+const hd=x=>{const t=[qf(x[0]),qf(x[1]),0];return Math.max(...t)-Math.min(...t)};
+function el(t,a,par=svg){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e}
+function mix(a,b){
+  const t=[a,b,0],m=Math.min(...t),u=t.map(v=>v-m),s=u[0]+u[1]+u[2];if(!s)return'#ddd6f5';
+  const rgb=AX.map(k=>[1,3,5].map(i=>parseInt(COL[k].slice(i,i+2),16)));
+  return'rgb('+[0,1,2].map(j=>Math.round((u[0]*rgb[0][j]+u[1]*rgb[1][j]+u[2]*rgb[2][j])/s)).join(',')+')';
+}
+function arrow(p,q,c,w,dash){
+  const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<1e-6)return;
+  const ux=dx/L,uy=dy/L,h=Math.min(.42,L*.4),e=[q[0]-ux*h,q[1]-uy*h];
+  el('line',{x1:p[0],y1:p[1],x2:e[0],y2:e[1],stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-dasharray':dash||'','pointer-events':'none'});
+  el('polygon',{points:`${q[0]},${q[1]} ${e[0]-uy*h*.55},${e[1]+ux*h*.55} ${e[0]+uy*h*.55},${e[1]-ux*h*.55}`,fill:c,'pointer-events':'none'});
+}
+function visOf(t){
+  if(litish(t)||t.k==='lit')return{k:'pt',r:t.val};
+  if(t.k==='bin')return{k:'bin',op:t.op,L:t.l.val,R:t.r.val,r:t.val};
+  if(t.k==='pow')return{k:'pow',L:t.b.val,R:t.e.val,r:t.val};
+  if(t.k==='neg')return{k:'neg',L:t.x.val,r:t.val};
+  if(t.k==='conj')return{k:'conj',L:t.x.val,r:t.val};
+}
+function caption(v){
+  if(!v)return'Tap a hex to type that number.';
+  const f=fmt;
+  if(v.k==='pt')return`${f(v.r)} is ${hd(v.r)%1?'about '+hd(v.r).toFixed(2):hd(v.r)} hex steps from 0.`;
+  if(v.k==='bin'){
+    if(v.op==='+')return`Addition: put ${f(v.R)} on the tip of ${f(v.L)}.`;
+    if(v.op==='−')return`Subtraction: add the reverse of ${f(v.R)} to ${f(v.L)}.`;
+    if(v.op==='×'||v.op==='÷'){const B=v.op==='×'?v.R:div([ONE,Z],v.R);if(isZ(B))return'Multiplying by 0 collapses everything to 0.';
+      const ang=Math.round(((Math.atan2(qf(B[1])*-Math.sqrt(3)/2,qf(B[0])-qf(B[1])/2)*180/Math.PI)+360)%360*10)/10;
+      return`${v.op==='×'?'Multiplication':'Division'}: rotate ${f(v.L)} by ${ang}° and stretch it ×${(+Math.sqrt(qf(nrm(B))).toFixed(3))}.`}
+    return`Remainder: ${f(v.L)} minus the nearest multiple of ${f(v.R)}.`;
+  }
+  if(v.k==='pow')return`Power: repeated rotation and stretching of ${f(v.L)}.`;
+  if(v.k==='neg')return`Negation: flip ${f(v.L)} through 0.`;
+  if(v.k==='conj')return`Conjugate: mirror ${f(v.L)} across the + axis, swapping | and ω.`;
+}
+function draw(v){
+  svg.innerHTML='';
+  const pts=v?[v.r,v.L,v.R].filter(Boolean):[];
+  let R=Math.ceil(Math.max(3,...pts.map(hd)))+1;R=Math.min(R,30);
+  const span=2*R+2.8;
+  svg.setAttribute('viewBox',`${-span/2} ${-span/2} ${span} ${span}`);
+  const px=(svg.clientWidth||600)/span,labels=R<=7&&px>34,fs=R<=4?.28:R<=6?.24:.2;
+  for(const k of AX){const d=dir({'+':30,'|':270,'ω':150}[k]+rot),e=[d[0]*(R+.3),d[1]*(R+.3)];
+    el('line',{x1:-e[0],y1:-e[1],x2:e[0],y2:e[1],stroke:COL[k],'stroke-width':.035,opacity:.3});
+    const t=el('text',{x:d[0]*(R+.85),y:d[1]*(R+.85)+.15,'text-anchor':'middle','font-size':.44,'font-weight':700,fill:COL[k],'font-family':'Fredoka'});
+    t.textContent=eis?{'+':'1','|':'ω²','ω':'ω'}[k]:k;}
+  const res=v&&v.r, rInt=res&&isInt(res);
+  const L=v&&v.L&&isInt(v.L)?v.L:null,Rv=v&&v.R&&isInt(v.R)?v.R:null;
+  for(let a=-2*R;a<=2*R;a++)for(let b=-2*R;b<=2*R;b++){
+    const x=[Q(BigInt(a)),Q(BigInt(b))],dd=hd(x);if(dd>R)continue;
+    const p=pos(x),isR=rInt&&same(res,x);
+    const g=el('g',{class:'hx'});
+    let pts='';for(let i=0;i<6;i++){const q=dir(60*i+rot);pts+=(p[0]+.55*q[0]).toFixed(3)+','+(p[1]+.55*q[1]).toFixed(3)+' '}
+    const ring=(L&&same(L,x))?'var(--a)':(Rv&&same(Rv,x))?'var(--b)':'none';
+    el('polygon',{points:pts,fill:isR?'#fff':mix(a,b),opacity:isR?1:dd===0?.85:.42,stroke:ring,'stroke-width':.08},g);
+    if(labels||isR){const s=fmt(x);const t=el('text',{x:p[0],y:p[1]+fs*.36,'text-anchor':'middle','font-size':isR?Math.max(fs,.26):(s.length>7?fs*.82:fs),'font-weight':600,fill:'#150c32','font-family':'Fredoka','pointer-events':'none'},g);t.textContent=eis?s.replace(/ /g,''):s}
+    g.addEventListener('click',()=>{const s=srcOf(x);const needOp=!fresh&&/[\d|ω)a]$/.test(src);
+      if(needOp)insert(single.test(s)&&/^[+−]/.test(s)?s:'+'+(single.test(s)?s:'('+s+')'));
+      else if(!fresh&&/[×÷%^]$/.test(src)&&!single.test(s))insert('('+s+')');else insert(s)});
+  }
+  $('cap').textContent=caption(v);
+  if(!v)return;
+  const o=[0,0];
+  if(v.L)arrow(o,pos(v.L),'#6fd6ff',.08);
+  if(v.R&&v.k!=='pow')arrow(o,pos(v.R),'#9dffb0',.08);
+  const pr=pos(res);
+  if(v.k==='bin'&&(v.op==='+'||v.op==='−')){const pl=pos(v.L),q=pos(v.op==='+'?v.R:neg(v.R));arrow(pl,[pl[0]+q[0],pl[1]+q[1]],'#9dffb0',.07,'.18 .14')}
+  if((v.k==='bin'&&(v.op==='×'||v.op==='÷'))||v.k==='pow'){
+    const pl=pos(v.L),a1=Math.atan2(pl[1],pl[0]),a2=Math.atan2(pr[1],pr[0]);
+    if(Math.hypot(...pl)>1e-6&&Math.hypot(...pr)>1e-6){let da=a2-a1;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+      const rr=Math.max(.7,Math.min(Math.hypot(...pl),Math.hypot(...pr))*.6);
+      if(Math.abs(da)>.01)el('path',{d:`M${rr*Math.cos(a1)} ${rr*Math.sin(a1)} A${rr} ${rr} 0 0 ${da>0?1:0} ${rr*Math.cos(a2)} ${rr*Math.sin(a2)}`,fill:'none',stroke:'#f6c54a','stroke-width':.07,'stroke-dasharray':'.16 .12','pointer-events':'none'})}}
+  if(v.k==='conj'){const d=dir(30+rot);el('line',{x1:-d[0]*R,y1:-d[1]*R,x2:d[0]*R,y2:d[1]*R,stroke:'#f6c54a','stroke-width':.05,'stroke-dasharray':'.16 .12'})}
+  if(v.k==='bin'&&v.op==='%'){const qv=sub(v.L,res),pq=pos(qv);el('circle',{cx:pq[0],cy:pq[1],r:.18,fill:'none',stroke:'#9dffb0','stroke-width':.06});arrow(pq,pos(v.L),'#ffffff',.06,'.12 .1')}
+  arrow(o,pr,'#ffffff',.11);
+  if(!rInt){el('circle',{cx:pr[0],cy:pr[1],r:.13,fill:'#fff'});const t=el('text',{x:pr[0]+.2,y:pr[1]-.22,'font-size':.3,fill:'#fff','font-family':'Fredoka','font-weight':600});t.textContent=fmt(res)}
+}
+function spin(target){
+  cancelAnimationFrame(anim);
+  const from=rot,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?0:650;
+  const vis=()=>fresh&&ans?lastVis:(()=>{try{const t=parse(src);ev(t);return visOf(t)}catch(e){return null}})();
+  const v=vis();
+  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-((-2*k+2)**2)/2;rot=from+(target-from)*e;draw(v);if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+
+// ---------- start mid-use ----------
+for(const s of['1+|1+ω1','|1×(+3|2)','(+3|2)×|1×|1']){try{const t=parse(s);const v=ev(t);hist.push({src:s,val:v});ans=v;lastVis=visOf(t)}catch(e){}}
+src=srcOf(ans);fresh=true;
+renderHist();refresh();
+}
+</script>
+</body>
+</html>
